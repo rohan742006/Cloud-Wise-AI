@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "CloudWise AI"
+description = "CloudWise AI is a full-stack SaaS platform for cloud cost optimization and migration planning. It helps DevOps teams and engineers analyze cloud infrastructure, estimate migration costs, optimize cloud expenses, and visualize cloud usage through interactive dashboards. Features include JWT auth, a dashboard with charts, migration planner, cost optimizer, AI chat assistant, and PDF reports."
+version = "1.0.0"
+id = "artifacts/cloudwise-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 19581
+
+[services.development]
+run = "pnpm --filter @workspace/cloudwise-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/cloudwise-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/cloudwise-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "19581"
+BASE_PATH = "/"

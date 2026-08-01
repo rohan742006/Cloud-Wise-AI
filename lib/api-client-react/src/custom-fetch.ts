@@ -18,28 +18,10 @@ const DEFAULT_JSON_ACCEPT = "application/json, application/problem+json";
 let _baseUrl: string | null = null;
 let _authTokenGetter: AuthTokenGetter | null = null;
 
-/**
- * Set a base URL that is prepended to every relative request URL
- * (i.e. paths that start with `/`).
- *
- * Useful for Expo bundles that need to call a remote API server.
- * Pass `null` to clear the base URL.
- */
 export function setBaseUrl(url: string | null): void {
   _baseUrl = url ? url.replace(/\/+$/, "") : null;
 }
 
-/**
- * Register a getter that supplies a bearer auth token.  Before every fetch
- * the getter is invoked; when it returns a non-null string, an
- * `Authorization: Bearer <token>` header is attached to the request.
- *
- * Useful for Expo bundles making token-gated API calls.
- * Pass `null` to clear the getter.
- *
- * NOTE: This function should never be used in web applications where session
- * token cookies are automatically associated with API calls by the browser.
- */
 export function setAuthTokenGetter(getter: AuthTokenGetter | null): void {
   _authTokenGetter = getter;
 }
@@ -54,8 +36,6 @@ function resolveMethod(input: RequestInfo | URL, explicitMethod?: string): strin
   return "GET";
 }
 
-// Use loose check for URL — some runtimes (e.g. React Native) polyfill URL
-// differently, so `instanceof URL` can fail.
 function isUrl(input: RequestInfo | URL): input is URL {
   return typeof URL !== "undefined" && input instanceof URL;
 }
@@ -63,7 +43,6 @@ function isUrl(input: RequestInfo | URL): input is URL {
 function applyBaseUrl(input: RequestInfo | URL): RequestInfo | URL {
   if (!_baseUrl) return input;
   const url = resolveUrl(input);
-  // Only prepend to relative paths (starting with /)
   if (!url.startsWith("/")) return input;
 
   const absolute = `${_baseUrl}${url}`;
@@ -111,12 +90,6 @@ function isTextMediaType(mediaType: string | null): boolean {
   );
 }
 
-// Use strict equality: in browsers, `response.body` is `null` when the
-// response genuinely has no content.  In React Native, `response.body` is
-// always `undefined` because the ReadableStream API is not implemented —
-// even when the response carries a full payload readable via `.text()` or
-// `.json()`.  Loose equality (`== null`) matches both `null` and `undefined`,
-// which causes every React Native response to be treated as empty.
 function hasNoBody(response: Response, method: string): boolean {
   if (method === "HEAD") return true;
   if (NO_BODY_STATUS.has(response.status)) return true;
@@ -136,10 +109,8 @@ function looksLikeJson(text: string): boolean {
 
 function getStringField(value: unknown, key: string): string | undefined {
   if (!value || typeof value !== "object") return undefined;
-
   const candidate = (value as Record<string, unknown>)[key];
   if (typeof candidate !== "string") return undefined;
-
   const trimmed = candidate.trim();
   return trimmed === "" ? undefined : trimmed;
 }
@@ -240,9 +211,7 @@ async function parseJsonBody(
   const raw = await response.text();
   const normalized = stripBom(raw);
 
-  if (normalized.trim() === "") {
-    return null;
-  }
+  if (normalized.trim() === "") return null;
 
   try {
     return JSON.parse(normalized);
@@ -252,13 +221,10 @@ async function parseJsonBody(
 }
 
 async function parseErrorBody(response: Response, method: string): Promise<unknown> {
-  if (hasNoBody(response, method)) {
-    return null;
-  }
+  if (hasNoBody(response, method)) return null;
 
   const mediaType = getMediaType(response.headers);
 
-  // Fall back to text when blob() is unavailable (e.g. some React Native builds).
   if (mediaType && !isJsonMediaType(mediaType) && !isTextMediaType(mediaType)) {
     return typeof response.blob === "function" ? response.blob() : response.text();
   }
@@ -267,9 +233,7 @@ async function parseErrorBody(response: Response, method: string): Promise<unkno
   const normalized = stripBom(raw);
   const trimmed = normalized.trim();
 
-  if (trimmed === "") {
-    return null;
-  }
+  if (trimmed === "") return null;
 
   if (isJsonMediaType(mediaType) || looksLikeJson(normalized)) {
     try {
@@ -284,7 +248,6 @@ async function parseErrorBody(response: Response, method: string): Promise<unkno
 
 function inferResponseType(response: Response): "json" | "text" | "blob" {
   const mediaType = getMediaType(response.headers);
-
   if (isJsonMediaType(mediaType)) return "json";
   if (isTextMediaType(mediaType) || mediaType == null) return "text";
   return "blob";
@@ -295,22 +258,17 @@ async function parseSuccessBody(
   responseType: "json" | "text" | "blob" | "auto",
   requestInfo: { method: string; url: string },
 ): Promise<unknown> {
-  if (hasNoBody(response, requestInfo.method)) {
-    return null;
-  }
+  if (hasNoBody(response, requestInfo.method)) return null;
 
-  const effectiveType =
-    responseType === "auto" ? inferResponseType(response) : responseType;
+  const effectiveType = responseType === "auto" ? inferResponseType(response) : responseType;
 
   switch (effectiveType) {
     case "json":
       return parseJsonBody(response, requestInfo);
-
     case "text": {
       const text = await response.text();
       return text === "" ? null : text;
     }
-
     case "blob":
       if (typeof response.blob !== "function") {
         throw new TypeError(
@@ -349,9 +307,16 @@ export async function customFetch<T = unknown>(
     headers.set("accept", DEFAULT_JSON_ACCEPT);
   }
 
-  // Attach bearer token when an auth getter is configured and no
-  // Authorization header has been explicitly provided.
-  if (_authTokenGetter && !headers.has("authorization")) {
+  // 1. Read token from localStorage.getItem('cloudwise_token')
+  let localToken: string | null = null;
+  if (typeof window !== "undefined" && window.localStorage) {
+    localToken = window.localStorage.getItem('cloudwise_token');
+  }
+
+  // 2. If token exists, add Authorization: Bearer token header to options.headers
+  if (localToken && !headers.has("authorization")) {
+    headers.set("authorization", `Bearer ${localToken}`);
+  } else if (_authTokenGetter && !headers.has("authorization")) {
     const token = await _authTokenGetter();
     if (token) {
       headers.set("authorization", `Bearer ${token}`);
@@ -361,6 +326,15 @@ export async function customFetch<T = unknown>(
   const requestInfo = { method, url: resolveUrl(input) };
 
   const response = await fetch(input, { ...init, method, headers });
+
+  // 3. If response status is 401, clear localStorage.removeItem('cloudwise_token') and redirect
+  if (response.status === 401) {
+    if (typeof window !== "undefined" && window.localStorage) {
+      window.localStorage.removeItem('cloudwise_token');
+      window.localStorage.removeItem('cloudwise_user');
+      window.location.href = '/login';
+    }
+  }
 
   if (!response.ok) {
     const errorData = await parseErrorBody(response, method);

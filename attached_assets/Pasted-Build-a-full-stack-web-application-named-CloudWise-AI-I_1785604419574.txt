@@ -1,0 +1,203 @@
+Build a full-stack web application named "CloudWise AI – Intelligent Cloud Cost Optimization & Migration Platform".
+
+Purpose:
+The application helps users analyze cloud infrastructure, estimate migration costs, optimize cloud expenses, and visualize cloud usage through interactive dashboards. The project should look like a real SaaS product suitable for a final-year engineering project and placement portfolio.
+
+Tech Stack:
+- Backend: Python FastAPI
+- Frontend: HTML5, CSS3, JavaScript (Vanilla JS)
+- Database: PostgreSQL
+- ORM: SQLAlchemy
+- Charts: Chart.js
+- Icons: Font Awesome
+- Authentication: JWT Login & Registration
+- Deployment: Replit
+
+Design Requirements:
+- Professional SaaS dashboard
+- Responsive layout
+- Dark and Light mode
+- Modern UI with smooth animations
+- Sidebar navigation
+- Top navigation bar
+- Interactive cards
+- Gradient color theme (Blue, Purple, White)
+- Mobile-friendly
+
+Application Modules:
+
+1. Authentication
+- User Registration
+- Login
+- Logout
+- JWT Authentication
+- Password hashing
+
+2. Dashboard
+Display:
+
+- Total Cloud Cost
+- Estimated Savings
+- Optimization Score
+- Security Score
+- Active Resources
+- Current Provider
+
+Charts:
+- Monthly Cost Trend (Line Chart)
+- Service Cost Distribution (Pie Chart)
+- Region Cost Comparison (Bar Chart)
+- Resource Usage (Doughnut Chart)
+
+Dashboard should include:
+- Recent Activities
+- AI Recommendations Panel
+- Quick Actions
+- Cloud Status
+
+3. Cloud Migration Planner
+
+Create a form asking:
+
+- Number of Servers
+- CPU
+- RAM
+- Storage
+- Database Type
+- Monthly Users
+- Monthly Traffic
+- Current Infrastructure
+- Preferred Cloud Provider
+
+Generate:
+
+- Recommended AWS Services
+- Recommended Azure Services
+- Recommended GCP Services
+
+Display estimated:
+
+- Migration Cost
+- Monthly Cloud Cost
+- Annual Cost
+
+4. Cost Optimization Module
+
+Analyze cloud resources and generate recommendations such as:
+
+- Stop Idle Instances
+- Resize Virtual Machines
+- Reserved Instances Recommendation
+- Storage Optimization
+- Database Optimization
+
+Each recommendation should include:
+
+- Current Cost
+- Suggested Cost
+- Monthly Savings
+- Priority
+- Recommendation Status
+
+5. AI Assistant
+
+Create a chatbot interface where users can ask questions like:
+
+"How can I reduce my cloud bill?"
+
+"Which service costs the most?"
+
+"What should I migrate first?"
+
+For now use predefined intelligent responses that can later be replaced with OpenAI or Gemini API.
+
+6. Reports
+
+Generate:
+
+- Cost Summary
+- Optimization Report
+- Migration Report
+
+Allow exporting reports as PDF.
+
+7. Profile
+
+User profile page including:
+
+- Name
+- Email
+- Organization
+- Saved Projects
+- Previous Reports
+
+Database Tables:
+
+Users
+Projects
+MigrationPlans
+CostReports
+Recommendations
+ChatHistory
+
+Backend APIs:
+
+Authentication APIs
+Dashboard APIs
+Migration APIs
+Recommendation APIs
+Reports APIs
+Profile APIs
+
+Frontend Pages:
+
+Login
+Register
+Dashboard
+Migration Planner
+Cost Optimizer
+Reports
+AI Chat
+Profile
+Settings
+
+Navigation:
+
+Dashboard
+Migration
+Optimization
+Reports
+AI Assistant
+Profile
+Logout
+
+Use dummy cloud data initially so the application works without connecting to AWS.
+
+Code Requirements:
+
+- Modular folder structure
+- Clean code
+- Comments explaining important logic
+- Error handling
+- API documentation using FastAPI Swagger
+- Responsive UI
+- Professional loading animations
+- Notification system
+- Search and filtering
+- Pagination where required
+
+Future Ready:
+
+Structure the code so that in future I can integrate:
+
+AWS Cost Explorer API
+AWS Pricing API
+CloudWatch API
+Azure Cost API
+Google Cloud Billing API
+OpenAI API
+Gemini API
+
+The project should be easy to understand and modify because I will continue developing it myself after the initial version.
+
+Generate a complete working project with a professional UI, sample data, and interactive dashboards.

@@ -3,20 +3,34 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: CloudWise AI – Intelligent Cloud Cost Optimization & Migration Platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication operations
+  - name: dashboard
+    description: Dashboard summary and metrics
+  - name: migration
+    description: Cloud migration planner
+  - name: optimization
+    description: Cost optimization recommendations
+  - name: reports
+    description: Report generation and management
+  - name: chat
+    description: AI assistant chat
+  - name: profile
+    description: User profile
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,7 +38,457 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # --- Auth ---
+  /auth/register:
+    post:
+      operationId: registerUser
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserRegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "409":
+          description: Email already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: loginUser
+      tags: [auth]
+      summary: Log in
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserLoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current authenticated user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # --- Dashboard ---
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags: [dashboard]
+      summary: Get dashboard KPI summary
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardSummary"
+
+  /dashboard/charts:
+    get:
+      operationId: getDashboardCharts
+      tags: [dashboard]
+      summary: Get chart data for the dashboard
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardCharts"
+
+  /dashboard/activity:
+    get:
+      operationId: getDashboardActivity
+      tags: [dashboard]
+      summary: Get recent activity feed
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /dashboard/recommendations:
+    get:
+      operationId: getDashboardRecommendations
+      tags: [dashboard]
+      summary: Get top AI recommendations for dashboard panel
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recommendation"
+
+  # --- Migration Plans ---
+  /migration/plans:
+    get:
+      operationId: getMigrationPlans
+      tags: [migration]
+      summary: List all migration plans for the user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MigrationPlan"
+    post:
+      operationId: createMigrationPlan
+      tags: [migration]
+      summary: Create a new migration plan
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MigrationPlanInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationPlan"
+
+  /migration/plans/{id}:
+    get:
+      operationId: getMigrationPlan
+      tags: [migration]
+      summary: Get a single migration plan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationPlan"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteMigrationPlan
+      tags: [migration]
+      summary: Delete a migration plan
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "204":
+          description: Deleted
+
+  /migration/estimate:
+    post:
+      operationId: estimateMigration
+      tags: [migration]
+      summary: Estimate cloud costs for a given infrastructure spec
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MigrationEstimateInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MigrationEstimate"
+
+  # --- Optimization ---
+  /optimization/recommendations:
+    get:
+      operationId: getOptimizationRecommendations
+      tags: [optimization]
+      summary: List cost optimization recommendations
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Recommendation"
+
+  /optimization/recommendations/{id}:
+    patch:
+      operationId: updateRecommendationStatus
+      tags: [optimization]
+      summary: Update recommendation status (apply/dismiss)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecommendationStatusUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recommendation"
+
+  /optimization/summary:
+    get:
+      operationId: getOptimizationSummary
+      tags: [optimization]
+      summary: Get total potential savings summary
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OptimizationSummary"
+
+  # --- Reports ---
+  /reports:
+    get:
+      operationId: getReports
+      tags: [reports]
+      summary: List all reports for the user
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+
+  /reports/generate:
+    post:
+      operationId: generateReport
+      tags: [reports]
+      summary: Generate a new report
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReportGenerateInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a single report
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: number
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # --- Chat ---
+  /chat/message:
+    post:
+      operationId: sendChatMessage
+      tags: [chat]
+      summary: Send a message to the AI assistant
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChatMessageInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChatMessage"
+
+  /chat/history:
+    get:
+      operationId: getChatHistory
+      tags: [chat]
+      summary: Get user's chat history
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ChatMessage"
+
+  # --- Profile ---
+  /profile:
+    get:
+      operationId: getProfile
+      tags: [profile]
+      summary: Get user profile
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+    patch:
+      operationId: updateProfile
+      tags: [profile]
+      summary: Update user profile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserProfileUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   schemas:
     HealthStatus:
       type: object
@@ -34,3 +498,397 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    # --- Auth ---
+    UserRegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+          minLength: 1
+        email:
+          type: string
+          
+        password:
+          type: string
+          minLength: 6
+        organization:
+          type: string
+
+    UserLoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, name, email, createdAt]
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        organization:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: "#/components/schemas/User"
+
+    # --- Dashboard ---
+    DashboardSummary:
+      type: object
+      required: [totalCost, estimatedSavings, optimizationScore, securityScore, activeResources, currentProvider]
+      properties:
+        totalCost:
+          type: number
+        estimatedSavings:
+          type: number
+        optimizationScore:
+          type: number
+        securityScore:
+          type: number
+        activeResources:
+          type: number
+        currentProvider:
+          type: string
+
+    DashboardCharts:
+      type: object
+      required: [monthlyCostTrend, serviceDistribution, regionComparison, resourceUsage]
+      properties:
+        monthlyCostTrend:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        serviceDistribution:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        regionComparison:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+        resourceUsage:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChartDataPoint"
+
+    ChartDataPoint:
+      type: object
+      required: [label, value]
+      properties:
+        label:
+          type: string
+        value:
+          type: number
+        color:
+          type: ["string", "null"]
+
+    ActivityItem:
+      type: object
+      required: [id, type, description, timestamp]
+      properties:
+        id:
+          type: number
+        type:
+          type: string
+          enum: [info, warning, success, error]
+        description:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        resource:
+          type: ["string", "null"]
+
+    # --- Migration ---
+    MigrationPlan:
+      type: object
+      required: [id, userId, name, servers, cpu, ram, storage, databaseType, monthlyUsers, monthlyTraffic, currentInfrastructure, preferredProvider, awsServices, azureServices, gcpServices, migrationCost, monthlyCost, annualCost, createdAt]
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        name:
+          type: string
+        servers:
+          type: number
+        cpu:
+          type: number
+        ram:
+          type: number
+        storage:
+          type: number
+        databaseType:
+          type: string
+        monthlyUsers:
+          type: number
+        monthlyTraffic:
+          type: number
+        currentInfrastructure:
+          type: string
+        preferredProvider:
+          type: string
+        awsServices:
+          type: array
+          items:
+            type: string
+        azureServices:
+          type: array
+          items:
+            type: string
+        gcpServices:
+          type: array
+          items:
+            type: string
+        migrationCost:
+          type: number
+        monthlyCost:
+          type: number
+        annualCost:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    MigrationPlanInput:
+      type: object
+      required: [name, servers, cpu, ram, storage, databaseType, monthlyUsers, monthlyTraffic, currentInfrastructure, preferredProvider]
+      properties:
+        name:
+          type: string
+        servers:
+          type: number
+        cpu:
+          type: number
+        ram:
+          type: number
+        storage:
+          type: number
+        databaseType:
+          type: string
+        monthlyUsers:
+          type: number
+        monthlyTraffic:
+          type: number
+        currentInfrastructure:
+          type: string
+        preferredProvider:
+          type: string
+
+    MigrationEstimateInput:
+      type: object
+      required: [servers, cpu, ram, storage, databaseType, monthlyUsers, monthlyTraffic, currentInfrastructure, preferredProvider]
+      properties:
+        servers:
+          type: number
+        cpu:
+          type: number
+        ram:
+          type: number
+        storage:
+          type: number
+        databaseType:
+          type: string
+        monthlyUsers:
+          type: number
+        monthlyTraffic:
+          type: number
+        currentInfrastructure:
+          type: string
+        preferredProvider:
+          type: string
+
+    MigrationEstimate:
+      type: object
+      required: [awsServices, azureServices, gcpServices, migrationCost, monthlyCost, annualCost]
+      properties:
+        awsServices:
+          type: array
+          items:
+            type: string
+        azureServices:
+          type: array
+          items:
+            type: string
+        gcpServices:
+          type: array
+          items:
+            type: string
+        migrationCost:
+          type: number
+        monthlyCost:
+          type: number
+        annualCost:
+          type: number
+
+    # --- Optimization ---
+    Recommendation:
+      type: object
+      required: [id, userId, type, title, description, currentCost, suggestedCost, monthlySavings, priority, status, createdAt]
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        type:
+          type: string
+          enum: [idle_instance, resize_vm, reserved_instance, storage, database, network, other]
+        title:
+          type: string
+        description:
+          type: string
+        currentCost:
+          type: number
+        suggestedCost:
+          type: number
+        monthlySavings:
+          type: number
+        priority:
+          type: string
+          enum: [critical, high, medium, low]
+        status:
+          type: string
+          enum: [pending, applied, dismissed]
+        resource:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    RecommendationStatusUpdate:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          enum: [applied, dismissed, pending]
+
+    OptimizationSummary:
+      type: object
+      required: [totalPotentialSavings, pendingCount, appliedCount, dismissedCount, criticalCount, highCount]
+      properties:
+        totalPotentialSavings:
+          type: number
+        pendingCount:
+          type: number
+        appliedCount:
+          type: number
+        dismissedCount:
+          type: number
+        criticalCount:
+          type: number
+        highCount:
+          type: number
+
+    # --- Reports ---
+    Report:
+      type: object
+      required: [id, userId, type, title, status, createdAt]
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        type:
+          type: string
+          enum: [cost_summary, optimization, migration]
+        title:
+          type: string
+        status:
+          type: string
+          enum: [generating, ready, failed]
+        summary:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    ReportGenerateInput:
+      type: object
+      required: [type, title]
+      properties:
+        type:
+          type: string
+          enum: [cost_summary, optimization, migration]
+        title:
+          type: string
+
+    # --- Chat ---
+    ChatMessage:
+      type: object
+      required: [id, userId, role, content, createdAt]
+      properties:
+        id:
+          type: number
+        userId:
+          type: number
+        role:
+          type: string
+          enum: [user, assistant]
+        content:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    ChatMessageInput:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+
+    # --- Profile ---
+    UserProfile:
+      type: object
+      required: [id, name, email, createdAt]
+      properties:
+        id:
+          type: number
+        name:
+          type: string
+        email:
+          type: string
+        organization:
+          type: ["string", "null"]
+        cloudProvider:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+          format: date-time
+
+    UserProfileUpdate:
+      type: object
+      properties:
+        name:
+          type: string
+        organization:
+          type: string
+        cloudProvider:
+          type: string
